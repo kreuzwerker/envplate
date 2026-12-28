@@ -136,7 +136,7 @@ func (h *Handler) parse(file string) error {
 
 	if h.DryRun {
 		Log(DEBUG, "Expanding all references in '%s' without doing anything (dry-run)", file)
-		Log(RAW, parsed)
+		Log(RAW, "%s", parsed)
 	} else {
 
 		if h.Backup {
@@ -182,7 +182,7 @@ func convertToCharset(data string, charSet string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	fmt.Fprintf(w, data)
+	fmt.Fprint(w, data)
 	w.Close()
 	return buf.String(), nil
 }

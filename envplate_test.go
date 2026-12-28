@@ -2,10 +2,12 @@ package envplate
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"testing"
 
 	_ "github.com/joho/godotenv/autoload"
+	_ "github.com/paulrosania/go-charset/data"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -255,4 +257,22 @@ func TestAbortOnParseErrors(t *testing.T) {
 	assert.Equal(template, _read(t, file))
 	assert.NoFileExists(fmt.Sprintf("%s.bak", file))
 
+}
+
+func TestDryRunPreservesPercentSigns(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "test.yml")
+	const input = "hello % world\nvalue=${PERCENT_VALUE}\n"
+	t.Setenv("PERCENT_VALUE", "100% %s %%")
+	if err := os.WriteFile(file, []byte(input), 0600); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, charset := range []string{"", "utf-8"} {
+		_redirect_logs(func(_ func() string, raw func() string) {
+			handler := &Handler{DryRun: true, Charset: charset}
+			assert.NoError(t, handler.parse(file))
+			assert.Equal(t, "hello % world\nvalue=100% %s %%\n", raw(), "charset %q", charset)
+			assert.Equal(t, input, _read(t, file))
+		})
+	}
 }
